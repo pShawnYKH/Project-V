@@ -1,0 +1,2912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Velmohr Interactive Atlas</title>
+  <style>
+    :root {
+      --bg-deep: #070b12;
+      --glass: rgba(11, 16, 26, 0.88);
+      --glass-strong: rgba(12, 18, 29, 0.94);
+      --glass-hover: rgba(26, 36, 54, 0.96);
+      --border: rgba(212, 167, 94, 0.26);
+      --border-strong: rgba(226, 181, 107, 0.58);
+      --gold: #e5b869;
+      --gold-soft: #f5dfb2;
+      --cyan: #38bdf8;
+      --text: #e8edf5;
+      --muted: #93a3bc;
+      --danger: #e05d65;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.58);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-deep);
+    }
+
+    #threeContainer {
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #threeContainer.dragging {
+      cursor: grabbing;
+    }
+
+    #threeContainer.crosshair {
+      cursor: crosshair;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 58%, rgba(4, 7, 13, 0.48) 100%);
+      z-index: 2;
+    }
+
+    .brand-badge {
+      position: absolute;
+      top: 18px;
+      left: 20px;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .brand-badge h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      color: var(--gold-soft);
+    }
+
+    .brand-badge span {
+      font-size: 0.68rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(229, 184, 105, 0.72);
+    }
+
+    .top-banner-stack {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .pill-banner {
+      background: var(--glass-strong);
+      border: 1px solid var(--border-strong);
+      color: var(--gold-soft);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+      box-shadow: var(--shadow);
+    }
+
+    .pill-banner.cyan {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+    }
+
+    .pill-banner.hidden {
+      display: none;
+    }
+
+    .top-right-controls {
+      position: absolute;
+      top: 18px;
+      right: 20px;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      color: var(--gold-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .dock-wrap {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dock {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(212, 167, 94, 0.22);
+      margin: 0 3px;
+    }
+
+    .dock-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .dock-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .dock-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dock-btn.active {
+      background: linear-gradient(180deg, rgba(229, 184, 105, 0.24), rgba(180, 126, 46, 0.18));
+      border-color: var(--border-strong);
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    .dock-btn.icon-only {
+      padding: 0;
+      width: 36px;
+      justify-content: center;
+    }
+
+    .layers-popover {
+      position: absolute;
+      bottom: 54px;
+      right: 0;
+      width: 248px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 18;
+    }
+
+    .layers-popover.hidden {
+      display: none;
+    }
+
+    .pop-title {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+    }
+
+    .segmented {
+      display: flex;
+      background: rgba(6, 10, 17, 0.78);
+      border: 1px solid rgba(147, 163, 188, 0.2);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.76rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(229, 184, 105, 0.22);
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    .drawer {
+      position: absolute;
+      top: 76px;
+      left: 20px;
+      bottom: 72px;
+      width: 300px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      z-index: 17;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .drawer.hidden {
+      display: none;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px 10px;
+      border-bottom: 1px solid rgba(212, 167, 94, 0.16);
+    }
+
+    .card-header h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.94rem;
+      letter-spacing: 0.08em;
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    .subtle-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .subtle-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .subtle-btn.active {
+      color: var(--gold-soft);
+      border-color: var(--border);
+      background: rgba(229, 184, 105, 0.14);
+    }
+
+    .subtle-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .search-box {
+      padding: 10px 14px 6px;
+    }
+
+    .search-box input {
+      width: 100%;
+      background: rgba(7, 11, 18, 0.85);
+      border: 1px solid rgba(147, 163, 188, 0.22);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--border-strong);
+    }
+
+    .pin-list {
+      list-style: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pin-item {
+      background: rgba(20, 29, 44, 0.65);
+      border: 1px solid rgba(147, 163, 188, 0.14);
+      border-radius: 10px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .pin-item:hover {
+      border-color: var(--border-strong);
+      background: rgba(30, 42, 62, 0.82);
+    }
+
+    .pin-item-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--gold-soft);
+    }
+
+    .pin-item-meta {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .drawer-footer {
+      padding: 10px 14px;
+      border-top: 1px solid rgba(212, 167, 94, 0.14);
+      display: flex;
+      gap: 8px;
+    }
+
+    .ghost-action {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(147, 163, 188, 0.2);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ghost-action:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: rgba(229, 184, 105, 0.1);
+    }
+
+    .route-card {
+      position: absolute;
+      top: 156px;
+      right: 20px;
+      width: 292px;
+      max-height: calc(100vh - 238px);
+      overflow-y: auto;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      z-index: 16;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .route-card.hidden {
+      display: none;
+    }
+
+    .route-body {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .route-hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .hero-stat {
+      background: rgba(7, 11, 18, 0.75);
+      border: 1px solid rgba(212, 167, 94, 0.16);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .hero-stat span {
+      display: block;
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-size: 0.96rem;
+      color: var(--gold-soft);
+      margin-top: 2px;
+    }
+
+    .route-substats {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 2px 2px 0;
+    }
+
+    .sub-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sub-row strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .route-empty {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+      padding: 4px 2px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    select,
+    input[type="number"],
+    input[type="text"],
+    textarea {
+      background: rgba(7, 11, 18, 0.86);
+      color: var(--text);
+      border: 1px solid rgba(147, 163, 188, 0.24);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.8rem;
+      outline: none;
+      user-select: text;
+    }
+
+    select:focus,
+    input:focus,
+    textarea:focus {
+      border-color: var(--border-strong);
+    }
+
+    .route-advanced {
+      border-top: 1px solid rgba(212, 167, 94, 0.14);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .route-advanced.hidden {
+      display: none;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .slider-head strong {
+      color: var(--gold-soft);
+    }
+
+    input[type="range"] {
+      accent-color: var(--gold);
+      width: 100%;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .toggle-row input {
+      accent-color: var(--gold);
+    }
+
+    .route-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .telemetry {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 12;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: rgba(8, 12, 20, 0.82);
+      border: 1px solid rgba(212, 167, 94, 0.18);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.72rem;
+      color: rgba(232, 237, 245, 0.88);
+    }
+
+    .telemetry .sub-line {
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
+
+    .pin-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 6;
+    }
+
+    .map-pin {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .map-pin:hover {
+      filter: brightness(1.18);
+      z-index: 9;
+    }
+
+    .map-pin-label {
+      background: rgba(9, 14, 23, 0.92);
+      border: 1px solid rgba(229, 184, 105, 0.6);
+      color: var(--gold-soft);
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .map-pin-stem {
+      width: 1.5px;
+      height: 11px;
+      background: linear-gradient(180deg, var(--gold), rgba(229, 184, 105, 0.2));
+    }
+
+    .map-pin-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid #0b101a;
+      box-shadow: 0 0 10px rgba(229, 184, 105, 0.9);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+
+    .modal.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 360px;
+      background: var(--glass-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.06em;
+      color: var(--gold-soft);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e5b869, #be8736);
+      border: 1px solid #f5dfb2;
+      color: #0b101a;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: rgba(224, 93, 101, 0.16);
+      border: 1px solid rgba(224, 93, 101, 0.45);
+      color: #fca5a5;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .btn-danger.hidden,
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 820px) {
+      .telemetry {
+        display: none;
+      }
+      .drawer {
+        width: calc(100vw - 40px);
+      }
+      .route-card {
+        top: auto;
+        bottom: 76px;
+        right: 16px;
+        left: 16px;
+        width: auto;
+        max-height: 46vh;
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="viewport">
+    <div id="threeContainer"></div>
+    <div class="vignette"></div>
+    <div id="pinOverlay" class="pin-overlay"></div>
+
+    <header class="brand-badge">
+      <h1>VELMOHR</h1>
+      <span>Interactive Atlas</span>
+    </header>
+
+    <div class="top-banner-stack">
+      <div id="modeBanner" class="pill-banner hidden"></div>
+      <div id="routeToast" class="pill-banner cyan hidden"></div>
+    </div>
+
+    <div class="top-right-controls">
+      <button id="zoomInBtn" class="icon-btn" type="button" title="Zoom In">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button id="zoomOutBtn" class="icon-btn" type="button" title="Zoom Out">
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button id="resetCamBtn" class="icon-btn" type="button" title="Reset World View">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </button>
+    </div>
+
+    <aside id="pinsDrawer" class="drawer hidden">
+      <div class="card-header">
+        <h2>Locations</h2>
+        <button id="closePinsDrawer" class="subtle-btn" type="button" title="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="search-box">
+        <input id="pinSearchInput" type="text" placeholder="Search places..." />
+      </div>
+      <ul id="pinList" class="pin-list"></ul>
+      <div class="drawer-footer">
+        <button id="exportPinsBtn" class="ghost-action" type="button">Export JSON</button>
+        <button id="importPinsBtn" class="ghost-action" type="button">Import JSON</button>
+        <input id="importFileInput" type="file" accept=".json" hidden />
+      </div>
+    </aside>
+
+    <aside id="routeCard" class="route-card hidden">
+      <div class="card-header">
+        <h2>Journey Planner</h2>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <button id="toggleRouteTune" class="subtle-btn" type="button" title="Pathfinding Settings">
+            <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+            <span>Tune</span>
+          </button>
+          <button id="closeRouteCard" class="subtle-btn" type="button" title="Exit Route">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="route-body">
+        <div id="routeStats">
+          <p class="route-empty">Click two or more points on the map to chart a path. Tapping open water automatically charts a ship route.</p>
+        </div>
+
+        <label class="field">
+          Travel Pace
+          <select id="presetSelect">
+            <option value="5.0" data-medium="land" selected>Brisk Walk (5.0 km/h)</option>
+            <option value="4.8" data-medium="land">Standard D&amp;D (4.8 km/h)</option>
+            <option value="4.0" data-medium="land">Loaded Pack (4.0 km/h)</option>
+            <option value="3.0" data-medium="land">Rough Trail (3.0 km/h)</option>
+            <option value="8.0" data-medium="land">Mounted (8.0 km/h)</option>
+            <option value="6.5" data-medium="water">Sailing Ship (6.5 km/h)</option>
+          </select>
+        </label>
+
+        <div id="routeAdvanced" class="route-advanced hidden">
+          <label class="field">
+            Pathfinding Engine
+            <select id="routeModeSelect">
+              <option value="astar" selected>Terrain A* (Mountain / Valley)</option>
+              <option value="smooth">Smooth Curve (No Overshoot)</option>
+              <option value="straight">Straight Line (Direct)</option>
+            </select>
+          </label>
+
+          <div id="slopeBiasRow" class="field">
+            <div class="slider-head">
+              <span>Slope Avoidance</span>
+              <strong id="slopeBiasLabel">Balanced (10)</strong>
+            </div>
+            <input id="slopeBiasSlider" type="range" min="2" max="24" step="1" value="10" />
+          </div>
+
+          <div class="field-row-2">
+            <label class="field">
+              Speed (km/h)
+              <input id="speedInput" type="number" step="0.1" min="0.5" value="5.0" />
+            </label>
+            <label class="field">
+              Hours / Day
+              <input id="hoursPerDayInput" type="number" step="0.5" min="1" max="24" value="8" />
+            </label>
+          </div>
+
+          <label class="toggle-row">
+            <input id="seafloorRouteToggle" type="checkbox" />
+            <span>Trace Seafloor Slope in 3D</span>
+          </label>
+        </div>
+
+        <div class="route-actions">
+          <button id="undoPointBtn" class="ghost-action" type="button">Undo</button>
+          <button id="clearRouteBtn" class="ghost-action" type="button">Clear</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="telemetry">
+      <div id="cursorReadout">Loading Velmohr...</div>
+      <div id="camStatus" class="sub-line">Alt: -- km | Tilt: --°</div>
+    </div>
+
+    <div class="dock-wrap">
+      <div id="layersPopover" class="layers-popover hidden">
+        <div class="pop-title">Terrain Relief</div>
+        <div class="segmented">
+          <button id="relief1x" class="seg-btn active" type="button">1x Realistic</button>
+          <button id="relief2x" class="seg-btn" type="button">2x Fantasy</button>
+        </div>
+        <label class="toggle-row">
+          <input id="heightToggle" type="checkbox" />
+          <span>Inspect Raw Heightmap</span>
+        </label>
+      </div>
+
+      <nav class="dock" aria-label="Map Tools">
+        <button id="modePan" class="dock-btn active" type="button">
+          <svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+          <span>Explore</span>
+        </button>
+        <button id="modeRoute" class="dock-btn" type="button">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>
+          <span>Route</span>
+        </button>
+        <button id="modePin" class="dock-btn" type="button">
+          <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Pin</span>
+        </button>
+        <div class="dock-divider"></div>
+        <button id="togglePinsBtn" class="dock-btn" type="button">
+          <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Locations</span>
+        </button>
+        <button id="toggleLayersBtn" class="dock-btn icon-only" type="button" title="Map Options">
+          <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        </button>
+      </nav>
+    </div>
+  </main>
+
+  <div id="pinModal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="modalTitle">Location Pin</h3>
+      <p id="pinCoordsLabel" class="mono"></p>
+      <label class="field">
+        Name
+        <input id="pinNameInput" type="text" placeholder="e.g. Ember's Vale" />
+      </label>
+      <label class="field">
+        Lore &amp; Notes
+        <textarea id="pinNotesInput" rows="3" placeholder="Landmarks, session notes, hazards..."></textarea>
+      </label>
+      <div class="modal-actions">
+        <button id="deletePinBtn" class="btn-danger hidden" type="button">Delete</button>
+        <div class="spacer"></div>
+        <button id="cancelPinBtn" class="ghost-action" style="flex:0 0 auto;" type="button">Cancel</button>
+        <button id="savePinBtn" class="btn-primary" type="button">Save Pin</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // Locked Blender Scale Constants (Continent Scale: 1 mm = 421.05 m)
+    const CONFIG = {
+      colorMapUrl: "./maps/velmohr_color.png",
+      heightMapUrl: "./maps/velmohr_height.png",
+      mapWidthMm: 16000,
+      mapHeightMm: 9000,
+      metersPerMm: 421.05,
+      zMinMm: 0.0,
+      zMaxMm: 30.0,
+      seaLevelMm: 2.0,
+      waterThresholdM: 1.5,
+      meshSegX: 256,
+      meshSegY: 144,
+      maxColorWidth: 4096,
+      maxHeightGridWidth: 2048, // Compact 4.5 MB Uint16 buffer (sub-meter vertical accuracy)
+      minAltKm: 20,
+      maxAltKm: 5800,
+      minTiltDeg: 5,
+      maxTiltDeg: 65,
+      tiltCurvePow: 1.25,
+      borderMarginUnits: 0.35,
+      springStiffness: 150,
+      springDamping: 13
+    };
+
+    const MAP_WIDTH_M = CONFIG.mapWidthMm * CONFIG.metersPerMm;
+    const MAP_HEIGHT_M = CONFIG.mapHeightMm * CONFIG.metersPerMm;
+    const WORLD_W = 160;
+    const WORLD_H = 90;
+    const METERS_PER_UNIT = MAP_WIDTH_M / WORLD_W;
+    const ALT_MIN_UNITS = (CONFIG.minAltKm * 1000) / METERS_PER_UNIT;
+    const ALT_CAP_UNITS = (CONFIG.maxAltKm * 1000) / METERS_PER_UNIT;
+    const LOG_MIN = Math.log(ALT_MIN_UNITS);
+    const MIN_TILT_RAD = THREE.MathUtils.degToRad(CONFIG.minTiltDeg);
+    const MAX_TILT_RAD = THREE.MathUtils.degToRad(CONFIG.maxTiltDeg);
+    const STORAGE_KEY = "velmohr_archive_pins_v1";
+
+    const container = document.getElementById("threeContainer");
+    const pinOverlay = document.getElementById("pinOverlay");
+
+    const ui = {
+      modePan: document.getElementById("modePan"),
+      modePin: document.getElementById("modePin"),
+      modeRoute: document.getElementById("modeRoute"),
+      modeBanner: document.getElementById("modeBanner"),
+      routeToast: document.getElementById("routeToast"),
+      togglePinsBtn: document.getElementById("togglePinsBtn"),
+      pinsDrawer: document.getElementById("pinsDrawer"),
+      closePinsDrawer: document.getElementById("closePinsDrawer"),
+      pinSearchInput: document.getElementById("pinSearchInput"),
+      toggleLayersBtn: document.getElementById("toggleLayersBtn"),
+      layersPopover: document.getElementById("layersPopover"),
+      routeCard: document.getElementById("routeCard"),
+      toggleRouteTune: document.getElementById("toggleRouteTune"),
+      routeAdvanced: document.getElementById("routeAdvanced"),
+      closeRouteCard: document.getElementById("closeRouteCard"),
+      zoomInBtn: document.getElementById("zoomInBtn"),
+      zoomOutBtn: document.getElementById("zoomOutBtn"),
+      resetCamBtn: document.getElementById("resetCamBtn"),
+      relief1x: document.getElementById("relief1x"),
+      relief2x: document.getElementById("relief2x"),
+      heightToggle: document.getElementById("heightToggle"),
+      routeModeSelect: document.getElementById("routeModeSelect"),
+      slopeBiasRow: document.getElementById("slopeBiasRow"),
+      slopeBiasSlider: document.getElementById("slopeBiasSlider"),
+      slopeBiasLabel: document.getElementById("slopeBiasLabel"),
+      seafloorRouteToggle: document.getElementById("seafloorRouteToggle"),
+      presetSelect: document.getElementById("presetSelect"),
+      speedInput: document.getElementById("speedInput"),
+      hoursPerDayInput: document.getElementById("hoursPerDayInput"),
+      undoPointBtn: document.getElementById("undoPointBtn"),
+      clearRouteBtn: document.getElementById("clearRouteBtn"),
+      routeStats: document.getElementById("routeStats"),
+      pinList: document.getElementById("pinList"),
+      exportPinsBtn: document.getElementById("exportPinsBtn"),
+      importPinsBtn: document.getElementById("importPinsBtn"),
+      importFileInput: document.getElementById("importFileInput"),
+      cursorReadout: document.getElementById("cursorReadout"),
+      camStatus: document.getElementById("camStatus"),
+      pinModal: document.getElementById("pinModal"),
+      modalTitle: document.getElementById("modalTitle"),
+      pinCoordsLabel: document.getElementById("pinCoordsLabel"),
+      pinNameInput: document.getElementById("pinNameInput"),
+      pinNotesInput: document.getElementById("pinNotesInput"),
+      savePinBtn: document.getElementById("savePinBtn"),
+      cancelPinBtn: document.getElementById("cancelPinBtn"),
+      deletePinBtn: document.getElementById("deletePinBtn")
+    };
+
+    let heightU16 = null;
+    let heightW = 0;
+    let heightH = 0;
+    let reliefScale = 1.0;
+    let mode = "pan";
+    let pins = loadPins();
+    let pinDomMap = new Map();
+
+    let routePoints = [];
+    let routeSegments = [];
+    let waypointMeshes = [];
+    let activePinDraft = null;
+    let autoSwitchedToShip = false;
+    let savedLandPresetIdx = 0;
+    let savedLandSpeed = "5.0";
+    let toastTimer = null;
+
+    // --- Lightweight Three.js Scene ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x09111c);
+    scene.fog = new THREE.FogExp2(0x09111c, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.02, 420);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setPixelRatio(1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    container.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xdbe8ff, 0x1b2a40, 1.65);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff1d6, 0.75);
+    sunLight.position.set(70, 55, 45);
+    scene.add(sunLight);
+
+    let terrainGeo = null;
+    let terrainMat = null;
+    let terrainMesh = null;
+    let colorTex = null;
+    let heightTex = null;
+
+    const waypointGeo = new THREE.SphereGeometry(1, 10, 10);
+    const routeGroup = new THREE.Group();
+    scene.add(routeGroup);
+
+    // --- True Zero-Idle Frame Scheduler (Stops rAF completely when still) ---
+    let rafId = null;
+    let needsRender = false;
+    let lastFrameTime = performance.now();
+
+    function scheduleFrame() {
+      if (rafId !== null) return;
+      lastFrameTime = performance.now();
+      rafId = requestAnimationFrame(animate);
+    }
+
+    function requestRender() {
+      needsRender = true;
+      scheduleFrame();
+    }
+
+    // --- Frustum & Elastic Border Math ---
+    let maxSafeAltUnits = ALT_CAP_UNITS;
+    let logMaxSafe = Math.log(maxSafeAltUnits);
+
+    function getFrustumFootprint(altUnits, tiltRad, groundY = 0, aspect = camera.aspect) {
+      const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+      const tanX = tanY * Math.max(0.2, aspect);
+      const camZ = altUnits * Math.tan(tiltRad);
+      const camHeight = altUnits + Math.max(0, groundY) + 0.05;
+
+      const dyTop = -Math.cos(tiltRad) + tanY * Math.sin(tiltRad);
+      const dzTop = -Math.sin(tiltRad) - tanY * Math.cos(tiltRad);
+      const sTop = dyTop < -1e-4 ? -camHeight / dyTop : 9999;
+      const north = Math.max(0, -(camZ + sTop * dzTop));
+      const xTop = sTop * tanX;
+
+      const dyBot = -Math.cos(tiltRad) - tanY * Math.sin(tiltRad);
+      const dzBot = -Math.sin(tiltRad) + tanY * Math.cos(tiltRad);
+      const sBot = -camHeight / dyBot;
+      const south = Math.max(0, camZ + sBot * dzBot);
+      const xBot = sBot * tanX;
+
+      return {
+        halfX: Math.max(xTop, xBot),
+        north,
+        south
+      };
+    }
+
+    function computeMaxSafeAlt(aspect) {
+      const fp1 = getFrustumFootprint(1.0, MIN_TILT_RAD, 0, aspect);
+      const safeHalfW = WORLD_W * 0.5 - CONFIG.borderMarginUnits - 0.15;
+      const safeFullH = WORLD_H - CONFIG.borderMarginUnits * 2 - 0.3;
+      const maxByX = safeHalfW / fp1.halfX;
+      const maxByZ = safeFullH / (fp1.north + fp1.south);
+      return Math.max(ALT_MIN_UNITS * 2, Math.min(ALT_CAP_UNITS, maxByX, maxByZ));
+    }
+
+    function computeTiltForAlt(altUnits) {
+      const clamped = Math.max(ALT_MIN_UNITS, Math.min(maxSafeAltUnits, altUnits));
+      const denom = Math.max(1e-5, logMaxSafe - LOG_MIN);
+      const zoomT = Math.max(0, Math.min(1, (logMaxSafe - Math.log(clamped)) / denom));
+      return THREE.MathUtils.lerp(MIN_TILT_RAD, MAX_TILT_RAD, Math.pow(zoomT, CONFIG.tiltCurvePow));
+    }
+
+    function getBorderBounds(altUnits, tiltRad, groundY = 0) {
+      const fp = getFrustumFootprint(altUnits, tiltRad, groundY, camera.aspect);
+      const halfW = WORLD_W * 0.5 - CONFIG.borderMarginUnits;
+      const halfH = WORLD_H * 0.5 - CONFIG.borderMarginUnits;
+
+      let hardMinX = -halfW + fp.halfX;
+      let hardMaxX = halfW - fp.halfX;
+      if (hardMinX > hardMaxX) {
+        hardMinX = 0;
+        hardMaxX = 0;
+      }
+
+      let hardMinZ = -halfH + fp.north;
+      let hardMaxZ = halfH - fp.south;
+      if (hardMinZ > hardMaxZ) {
+        const midZ = (hardMinZ + hardMaxZ) * 0.5;
+        hardMinZ = midZ;
+        hardMaxZ = midZ;
+      }
+
+      const availX = Math.max(0, (hardMaxX - hardMinX) * 0.5);
+      const availZ = Math.max(0, (hardMaxZ - hardMinZ) * 0.5);
+      const padX = Math.min(availX * 0.35, Math.max(0.25, fp.halfX * 0.18));
+      const padZ = Math.min(availZ * 0.35, Math.max(0.25, (fp.north + fp.south) * 0.14));
+
+      return {
+        hardMinX,
+        hardMaxX,
+        hardMinZ,
+        hardMaxZ,
+        softMinX: hardMinX + padX,
+        softMaxX: hardMaxX - padX,
+        softMinZ: hardMinZ + padZ,
+        softMaxZ: hardMaxZ - padZ,
+        padX,
+        padZ
+      };
+    }
+
+    function rubberBand(val, softMin, softMax, pad) {
+      if (softMin >= softMax) return (softMin + softMax) * 0.5;
+      if (pad <= 1e-5) return Math.max(softMin, Math.min(softMax, val));
+      if (val > softMax) {
+        const over = val - softMax;
+        return softMax + pad * (1 - Math.exp(-over / pad));
+      }
+      if (val < softMin) {
+        const over = softMin - val;
+        return softMin - pad * (1 - Math.exp(-over / pad));
+      }
+      return val;
+    }
+
+    function inverseRubberBand(val, softMin, softMax, pad) {
+      if (softMin >= softMax) return (softMin + softMax) * 0.5;
+      if (pad <= 1e-5) return Math.max(softMin, Math.min(softMax, val));
+      if (val > softMax) {
+        const frac = Math.min(0.98, (val - softMax) / pad);
+        return softMax - pad * Math.log(1 - frac);
+      }
+      if (val < softMin) {
+        const frac = Math.min(0.98, (softMin - val) / pad);
+        return softMin + pad * Math.log(1 - frac);
+      }
+      return val;
+    }
+
+    // --- Runeterra-Style North-Up Camera State ---
+    const camState = {
+      x: 0,
+      z: 0,
+      alt: ALT_CAP_UNITS * 0.75,
+      targetX: 0,
+      targetZ: 0,
+      targetAlt: ALT_CAP_UNITS * 0.75,
+      velX: 0,
+      velZ: 0,
+      bouncing: false,
+      groundY: 0,
+      tiltRad: MIN_TILT_RAD
+    };
+
+    function clampTargetToSoftBounds() {
+      camState.targetAlt = Math.max(ALT_MIN_UNITS, Math.min(maxSafeAltUnits, camState.targetAlt));
+      const tilt = computeTiltForAlt(camState.targetAlt);
+      const b = getBorderBounds(camState.targetAlt, tilt, camState.groundY);
+      camState.targetX = Math.max(b.softMinX, Math.min(b.softMaxX, camState.targetX));
+      camState.targetZ = Math.max(b.softMinZ, Math.min(b.softMaxZ, camState.targetZ));
+    }
+
+    function updateGroundHeight(dt) {
+      const wx = (camState.x / WORLD_W) * MAP_WIDTH_M;
+      const wy = (-camState.z / WORLD_H) * MAP_HEIGHT_M;
+      const centerElevM = Math.max(0, sampleElevationAtWorld(wx, wy));
+      const desiredGroundY = (centerElevM / METERS_PER_UNIT) * reliefScale;
+      const diff = desiredGroundY - camState.groundY;
+      if (Math.abs(diff) > 1e-4) {
+        camState.groundY += diff * (1 - Math.exp(-14 * dt));
+        return true;
+      }
+      camState.groundY = desiredGroundY;
+      return false;
+    }
+
+    function applyCamera() {
+      camState.tiltRad = computeTiltForAlt(camState.alt);
+      const zOffset = camState.alt * Math.tan(camState.tiltRad);
+
+      camera.position.set(camState.x, camState.groundY + camState.alt, camState.z + zOffset);
+      camera.lookAt(camState.x, camState.groundY, camState.z);
+
+      routeGroup.position.y = Math.max(0.012, camState.alt * 0.0045);
+
+      const markerRadius = Math.max(0.014, camState.alt * 0.012);
+      for (let i = 0; i < waypointMeshes.length; i++) {
+        waypointMeshes[i].scale.setScalar(markerRadius);
+      }
+
+      const altKm = (camState.alt * METERS_PER_UNIT) / 1000;
+      const tiltDeg = THREE.MathUtils.radToDeg(camState.tiltRad);
+      const altText = altKm >= 100 ? `${Math.round(altKm).toLocaleString()} km` : `${altKm.toFixed(1)} km`;
+      ui.camStatus.textContent = `Alt: ${altText} | Tilt: ${tiltDeg.toFixed(1)}°`;
+    }
+
+    function resetCamera() {
+      camState.bouncing = false;
+      camState.velX = 0;
+      camState.velZ = 0;
+      camState.targetX = 0;
+      camState.targetZ = 0;
+      camState.targetAlt = maxSafeAltUnits * 0.96;
+      clampTargetToSoftBounds();
+      requestRender();
+    }
+
+    function stepZoom(factor) {
+      camState.bouncing = false;
+      camState.velX = 0;
+      camState.velZ = 0;
+      camState.targetAlt = Math.max(ALT_MIN_UNITS, Math.min(maxSafeAltUnits, camState.targetAlt * factor));
+      clampTargetToSoftBounds();
+      requestRender();
+    }
+
+    // Pre-allocated ray-heightfield objects
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const terrainBox = new THREE.Box3();
+    const _hitEnter = new THREE.Vector3();
+    const _hitExit = new THREE.Vector3();
+    const _samplePt = new THREE.Vector3();
+    const _invRay = new THREE.Ray();
+    const _projVec = new THREE.Vector3();
+
+    function updateTerrainBounds() {
+      const minY = ((CONFIG.zMinMm - CONFIG.seaLevelMm) * CONFIG.metersPerMm / METERS_PER_UNIT) * reliefScale - 0.02;
+      const maxY = ((CONFIG.zMaxMm - CONFIG.seaLevelMm) * CONFIG.metersPerMm / METERS_PER_UNIT) * reliefScale + 0.02;
+      terrainBox.min.set(-WORLD_W * 0.5, minY, -WORLD_H * 0.5);
+      terrainBox.max.set(WORLD_W * 0.5, maxY, WORLD_H * 0.5);
+    }
+
+    function resize() {
+      const w = container.clientWidth;
+      const h = Math.max(1, container.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+
+      maxSafeAltUnits = computeMaxSafeAlt(camera.aspect);
+      logMaxSafe = Math.log(maxSafeAltUnits);
+      camState.alt = Math.min(camState.alt, maxSafeAltUnits);
+      clampTargetToSoftBounds();
+      requestRender();
+    }
+
+    // --- Compact 16-bit RG Height Math ---
+    function decodeElevationAtIntPixel(px, py) {
+      const cx = px < 0 ? 0 : (px >= heightW ? heightW - 1 : px);
+      const cy = py < 0 ? 0 : (py >= heightH ? heightH - 1 : py);
+      const hNorm = heightU16[cy * heightW + cx] / 65025;
+      const zMm = CONFIG.zMinMm + hNorm * (CONFIG.zMaxMm - CONFIG.zMinMm);
+      return (zMm - CONFIG.seaLevelMm) * CONFIG.metersPerMm;
+    }
+
+    function sampleElevationAtWorld(wx, wy) {
+      if (!heightU16) return 0;
+      const fx = (wx / MAP_WIDTH_M + 0.5) * (heightW - 1);
+      const fy = (0.5 - wy / MAP_HEIGHT_M) * (heightH - 1);
+
+      const x0 = Math.floor(fx);
+      const y0 = Math.floor(fy);
+      const tx = Math.max(0, Math.min(1, fx - x0));
+      const ty = Math.max(0, Math.min(1, fy - y0));
+
+      const z00 = decodeElevationAtIntPixel(x0, y0);
+      const z10 = decodeElevationAtIntPixel(x0 + 1, y0);
+      const z01 = decodeElevationAtIntPixel(x0, y0 + 1);
+      const z11 = decodeElevationAtIntPixel(x0 + 1, y0 + 1);
+
+      const top = z00 + (z10 - z00) * tx;
+      const bot = z01 + (z11 - z01) * tx;
+      return top + (bot - top) * ty;
+    }
+
+    function isWaterCoord(wx, wy) {
+      return sampleElevationAtWorld(wx, wy) <= CONFIG.waterThresholdM;
+    }
+
+    function sampleRenderedMeshY(wx, wy) {
+      if (!terrainGeo) return 0;
+      const segX = CONFIG.meshSegX;
+      const segY = CONFIG.meshSegY;
+      const gridX1 = segX + 1;
+      const pos = terrainGeo.attributes.position;
+
+      const gx = Math.max(0, Math.min(segX, (wx / MAP_WIDTH_M + 0.5) * segX));
+      const gy = Math.max(0, Math.min(segY, (0.5 - wy / MAP_HEIGHT_M) * segY));
+
+      const ix = Math.min(segX - 1, Math.floor(gx));
+      const iy = Math.min(segY - 1, Math.floor(gy));
+      const fx = gx - ix;
+      const fy = gy - iy;
+
+      const idxA = iy * gridX1 + ix;
+      const idxB = (iy + 1) * gridX1 + ix;
+      const idxC = (iy + 1) * gridX1 + (ix + 1);
+      const idxD = iy * gridX1 + (ix + 1);
+
+      const ya = pos.getY(idxA);
+      const yb = pos.getY(idxB);
+      const yc = pos.getY(idxC);
+      const yd = pos.getY(idxD);
+
+      if (fx + fy <= 1.0) {
+        return ya + fx * (yd - ya) + fy * (yb - ya);
+      }
+      return yc + (1.0 - fx) * (yb - yc) + (1.0 - fy) * (yd - yc);
+    }
+
+    function worldMetersToThree(wx, wy, clampWater = false, out = new THREE.Vector3()) {
+      const x = (wx / MAP_WIDTH_M) * WORLD_W;
+      const z = -(wy / MAP_HEIGHT_M) * WORLD_H;
+      const rawElev = sampleElevationAtWorld(wx, wy);
+      const elev = clampWater ? Math.max(0, rawElev) : rawElev;
+      const heightmapY = (elev / METERS_PER_UNIT) * reliefScale;
+      const meshY = sampleRenderedMeshY(wx, wy);
+      const surfaceY = clampWater ? Math.max(0, meshY, heightmapY) : Math.max(meshY, heightmapY);
+      return out.set(x, surfaceY, z);
+    }
+
+    function threePointToWorldMeters(pt) {
+      return {
+        x: (pt.x / WORLD_W) * MAP_WIDTH_M,
+        y: (-pt.z / WORLD_H) * MAP_HEIGHT_M
+      };
+    }
+
+    function formatElevationLabel(elevMeters) {
+      const rounded = Math.round(elevMeters);
+      if (rounded < 0) return `Depth ${Math.abs(rounded).toLocaleString()} m`;
+      if (rounded === 0) return "Sea Level";
+      return `Elev +${rounded.toLocaleString()} m`;
+    }
+
+    function applyTerrainDisplacement() {
+      if (!terrainGeo || !heightU16) return;
+      const pos = terrainGeo.attributes.position;
+      const uv = terrainGeo.attributes.uv;
+
+      for (let i = 0; i < pos.count; i++) {
+        const u = uv.getX(i);
+        const v = uv.getY(i);
+        const wx = (u - 0.5) * MAP_WIDTH_M;
+        const wy = (v - 0.5) * MAP_HEIGHT_M;
+        const elevM = sampleElevationAtWorld(wx, wy);
+        pos.setY(i, (elevM / METERS_PER_UNIT) * reliefScale);
+      }
+
+      pos.needsUpdate = true;
+      terrainGeo.computeVertexNormals();
+      updateTerrainBounds();
+      rebuildRoute3D();
+      requestRender();
+    }
+
+    function raycastTerrain(clientX, clientY) {
+      if (!heightU16) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+
+      const ray = raycaster.ray;
+      if (!ray.intersectBox(terrainBox, _hitEnter)) return null;
+
+      const tStart = terrainBox.containsPoint(ray.origin) ? 0 : ray.origin.distanceTo(_hitEnter);
+
+      const maxSpan = 420;
+      _invRay.origin.copy(ray.origin).addScaledVector(ray.direction, maxSpan);
+      _invRay.direction.copy(ray.direction).negate();
+      if (!_invRay.intersectBox(terrainBox, _hitExit)) return null;
+
+      const tEnd = Math.max(tStart + 0.005, maxSpan - _invRay.origin.distanceTo(_hitExit));
+      const steps = 96;
+      let prevT = tStart;
+
+      for (let i = 0; i <= steps; i++) {
+        const currT = tStart + ((tEnd - tStart) * i) / steps;
+        _samplePt.copy(ray.origin).addScaledVector(ray.direction, currT);
+        const wx = (_samplePt.x / WORLD_W) * MAP_WIDTH_M;
+        const wy = (-_samplePt.z / WORLD_H) * MAP_HEIGHT_M;
+        const surfY = (sampleElevationAtWorld(wx, wy) / METERS_PER_UNIT) * reliefScale;
+
+        if (_samplePt.y <= surfY) {
+          let lo = prevT;
+          let hi = currT;
+          for (let b = 0; b < 10; b++) {
+            const mid = (lo + hi) * 0.5;
+            _samplePt.copy(ray.origin).addScaledVector(ray.direction, mid);
+            const mwx = (_samplePt.x / WORLD_W) * MAP_WIDTH_M;
+            const mwy = (-_samplePt.z / WORLD_H) * MAP_HEIGHT_M;
+            const mSurfY = (sampleElevationAtWorld(mwx, mwy) / METERS_PER_UNIT) * reliefScale;
+            if (_samplePt.y <= mSurfY) hi = mid;
+            else lo = mid;
+          }
+          return _samplePt.copy(ray.origin).addScaledVector(ray.direction, hi);
+        }
+        prevT = currT;
+      }
+      return null;
+    }
+
+    // --- Pathfinding & Overshoot-Free Curve Smoothing ---
+    function isNavalMedium() {
+      const opt = ui.presetSelect.options[ui.presetSelect.selectedIndex];
+      return opt && opt.dataset.medium === "water";
+    }
+
+    function getShipOptionIndex() {
+      for (let i = 0; i < ui.presetSelect.options.length; i++) {
+        if (ui.presetSelect.options[i].dataset.medium === "water") return i;
+      }
+      return ui.presetSelect.options.length - 1;
+    }
+
+    function showToast(text, durationMs = 3400) {
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+      if (!text) {
+        ui.routeToast.classList.add("hidden");
+        return;
+      }
+      ui.routeToast.textContent = text;
+      ui.routeToast.classList.remove("hidden");
+      if (durationMs > 0) {
+        toastTimer = setTimeout(() => {
+          ui.routeToast.classList.add("hidden");
+          toastTimer = null;
+        }, durationMs);
+      }
+    }
+
+    function chordCrossesLand(a, b) {
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const samples = Math.max(2, Math.min(32, Math.ceil(dist / 3500)));
+      for (let i = 1; i < samples; i++) {
+        const t = i / samples;
+        if (!isWaterCoord(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function rdpSimplify(pts, epsilon, keepOffLand = false) {
+      if (pts.length <= 2) return pts.slice();
+      const first = pts[0];
+      const last = pts[pts.length - 1];
+      const dx = last.x - first.x;
+      const dy = last.y - first.y;
+      const denom = Math.hypot(dx, dy);
+
+      let maxDist = -1;
+      let splitIdx = 1;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p = pts[i];
+        const d = denom < 1e-6
+          ? Math.hypot(p.x - first.x, p.y - first.y)
+          : Math.abs(dy * p.x - dx * p.y + last.x * first.y - last.y * first.x) / denom;
+        if (d > maxDist) {
+          maxDist = d;
+          splitIdx = i;
+        }
+      }
+
+      if (maxDist > epsilon || (keepOffLand && chordCrossesLand(first, last))) {
+        const left = rdpSimplify(pts.slice(0, splitIdx + 1), epsilon, keepOffLand);
+        const right = rdpSimplify(pts.slice(splitIdx), epsilon, keepOffLand);
+        return left.slice(0, -1).concat(right);
+      }
+      return [first, last];
+    }
+
+    function chaikinSmooth(pts, iterations = 2, keepOffLand = false) {
+      if (pts.length <= 2) return pts.slice();
+      let cur = pts.slice();
+      for (let iter = 0; iter < iterations; iter++) {
+        const next = [cur[0]];
+        for (let i = 0; i < cur.length - 1; i++) {
+          const p0 = cur[i];
+          const p1 = cur[i + 1];
+          const q = { x: 0.75 * p0.x + 0.25 * p1.x, y: 0.75 * p0.y + 0.25 * p1.y };
+          const r = { x: 0.25 * p0.x + 0.75 * p1.x, y: 0.25 * p0.y + 0.75 * p1.y };
+          if (i === 0) {
+            if (!keepOffLand || isWaterCoord(r.x, r.y)) next.push(r);
+          } else if (i === cur.length - 2) {
+            if (!keepOffLand || isWaterCoord(q.x, q.y)) next.push(q);
+          } else {
+            const qOk = !keepOffLand || isWaterCoord(q.x, q.y);
+            const rOk = !keepOffLand || isWaterCoord(r.x, r.y);
+            if (qOk && rOk) {
+              next.push(q, r);
+            } else {
+              next.push(p0);
+            }
+          }
+        }
+        next.push(cur[cur.length - 1]);
+        cur = next;
+      }
+      return cur;
+    }
+
+    function monotoneHermiteCurve(pts, samplesPerSeg = 22) {
+      const n = pts.length;
+      if (n <= 2) return pts.slice();
+
+      const s = new Float64Array(n);
+      s[0] = 0;
+      for (let i = 0; i < n - 1; i++) {
+        s[i + 1] = s[i] + Math.max(1e-3, Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y));
+      }
+
+      function computeMonotoneTangents(vals) {
+        const m = new Float64Array(n - 1);
+        for (let i = 0; i < n - 1; i++) {
+          m[i] = (vals[i + 1] - vals[i]) / (s[i + 1] - s[i]);
+        }
+        const t = new Float64Array(n);
+        t[0] = m[0];
+        t[n - 1] = m[n - 1];
+
+        for (let i = 1; i < n - 1; i++) {
+          if (m[i - 1] * m[i] <= 0) {
+            t[i] = 0;
+          } else {
+            const hPrev = s[i] - s[i - 1];
+            const hNext = s[i + 1] - s[i];
+            const w1 = 2 * hNext + hPrev;
+            const w2 = hNext + 2 * hPrev;
+            t[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]);
+          }
+        }
+
+        for (let i = 0; i < n - 1; i++) {
+          if (Math.abs(m[i]) < 1e-12) {
+            t[i] = 0;
+            t[i + 1] = 0;
+          } else {
+            const a = t[i] / m[i];
+            const b = t[i + 1] / m[i];
+            const r = Math.hypot(a, b);
+            if (r > 3.0) {
+              const sc = 3.0 / r;
+              t[i] = sc * a * m[i];
+              t[i + 1] = sc * b * m[i];
+            }
+          }
+        }
+        return t;
+      }
+
+      const tx = computeMonotoneTangents(pts.map((p) => p.x));
+      const ty = computeMonotoneTangents(pts.map((p) => p.y));
+
+      const out = [];
+      for (let i = 0; i < n - 1; i++) {
+        const h = s[i + 1] - s[i];
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const endK = i === n - 2 ? samplesPerSeg : samplesPerSeg - 1;
+        for (let k = 0; k <= endK; k++) {
+          const u = k / samplesPerSeg;
+          const u2 = u * u;
+          const u3 = u2 * u;
+          const h00 = 2 * u3 - 3 * u2 + 1;
+          const h10 = u3 - 2 * u2 + u;
+          const h01 = -2 * u3 + 3 * u2;
+          const h11 = u3 - u2;
+          out.push({
+            x: h00 * p0.x + h10 * h * tx[i] + h01 * p1.x + h11 * h * tx[i + 1],
+            y: h00 * p0.y + h10 * h * ty[i] + h01 * p1.y + h11 * h * ty[i + 1]
+          });
+        }
+      }
+      return out;
+    }
+
+    function runGridAStar(elevGrid, cols, rows, sx, sy, gx, gy, cellW, cellH, slopeWeight, isNaval, strictWaterOnly) {
+      const total = cols * rows;
+      const startIdx = sy * cols + sx;
+      const goalIdx = gy * cols + gx;
+
+      const gScore = new Float64Array(total);
+      gScore.fill(Infinity);
+      const cameFrom = new Int32Array(total);
+      cameFrom.fill(-1);
+      const closed = new Uint8Array(total);
+
+      const heapF = [];
+      const heapNode = [];
+
+      function heapPush(fVal, nodeIdx) {
+        let i = heapF.length;
+        heapF.push(fVal);
+        heapNode.push(nodeIdx);
+        while (i > 0) {
+          const parent = (i - 1) >> 1;
+          if (heapF[parent] <= fVal) break;
+          heapF[i] = heapF[parent];
+          heapNode[i] = heapNode[parent];
+          i = parent;
+        }
+        heapF[i] = fVal;
+        heapNode[i] = nodeIdx;
+      }
+
+      function heapPop() {
+        const top = heapNode[0];
+        const lastF = heapF.pop();
+        const lastN = heapNode.pop();
+        const len = heapF.length;
+        if (len > 0) {
+          let i = 0;
+          while (true) {
+            const left = (i << 1) + 1;
+            const right = left + 1;
+            let smallest = i;
+            if (left < len && heapF[left] < lastF) smallest = left;
+            if (right < len && heapF[right] < (smallest === i ? lastF : heapF[smallest])) {
+              smallest = right;
+            }
+            if (smallest === i) break;
+            heapF[i] = heapF[smallest];
+            heapNode[i] = heapNode[smallest];
+            i = smallest;
+          }
+          heapF[i] = lastF;
+          heapNode[i] = lastN;
+        }
+        return top;
+      }
+
+      const diagDist = Math.hypot(cellW, cellH);
+      const nbrDx = [-1, 1, 0, 0, -1, 1, -1, 1];
+      const nbrDy = [0, 0, -1, 1, -1, -1, 1, 1];
+      const nbrDist = [cellW, cellW, cellH, cellH, diagDist, diagDist, diagDist, diagDist];
+      const waterMax = CONFIG.waterThresholdM;
+
+      gScore[startIdx] = 0;
+      heapPush(Math.hypot((gx - sx) * cellW, (gy - sy) * cellH), startIdx);
+
+      let found = false;
+      while (heapF.length > 0) {
+        const curr = heapPop();
+        if (closed[curr]) continue;
+        closed[curr] = 1;
+        if (curr === goalIdx) {
+          found = true;
+          break;
+        }
+
+        const cx = curr % cols;
+        const cy = (curr - cx) / cols;
+        const cz = elevGrid[curr];
+        const currG = gScore[curr];
+
+        for (let k = 0; k < 8; k++) {
+          const nx = cx + nbrDx[k];
+          const ny = cy + nbrDy[k];
+          if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
+          const nIdx = ny * cols + nx;
+          if (closed[nIdx]) continue;
+
+          const nz = elevGrid[nIdx];
+          const stepDist = nbrDist[k];
+
+          if (isNaval && strictWaterOnly && nIdx !== goalIdx && nz > waterMax) {
+            continue;
+          }
+
+          const slope = (nz - cz) / stepDist;
+          let mult = 1.0;
+
+          if (isNaval) {
+            if (nz <= waterMax && cz <= waterMax) {
+              mult = 1.0;
+            } else if (nz <= waterMax || cz <= waterMax) {
+              mult = 4.0;
+            } else {
+              mult = 90.0 + slopeWeight * 4.0 * Math.abs(slope);
+            }
+          } else {
+            if (nz <= waterMax) {
+              mult = 9.0;
+            } else if (slope >= 0) {
+              mult = 1.0 + slopeWeight * slope + (slopeWeight * 3.0) * slope * slope;
+            } else {
+              mult = 1.0 + (slopeWeight * 0.45) * (-slope) + (slopeWeight * 1.5) * slope * slope;
+            }
+          }
+
+          const tentative = currG + stepDist * mult;
+          if (tentative < gScore[nIdx]) {
+            gScore[nIdx] = tentative;
+            cameFrom[nIdx] = curr;
+            const h = Math.hypot((gx - nx) * cellW, (gy - ny) * cellH);
+            heapPush(tentative + h, nIdx);
+          }
+        }
+      }
+
+      if (!found) return null;
+
+      const indices = [];
+      let cur = goalIdx;
+      while (cur !== -1) {
+        indices.push(cur);
+        cur = cameFrom[cur];
+      }
+      indices.reverse();
+      return indices;
+    }
+
+    function findTerrainPathAStar(a, b, slopeWeight, isNaval) {
+      const segDist = Math.hypot(b.x - a.x, b.y - a.y);
+      if (!heightU16 || segDist < 500) {
+        return { points: [a, b], isNaval, portageFallback: false };
+      }
+
+      const halfMapW = MAP_WIDTH_M * 0.5;
+      const halfMapH = MAP_HEIGHT_M * 0.5;
+      const pad = isNaval
+        ? Math.max(segDist * 0.65, 60000)
+        : Math.max(segDist * 0.42, 20000);
+
+      const minX = Math.max(-halfMapW, Math.min(a.x, b.x) - pad);
+      const maxX = Math.min(halfMapW, Math.max(a.x, b.x) + pad);
+      const minY = Math.max(-halfMapH, Math.min(a.y, b.y) - pad);
+      const maxY = Math.min(halfMapH, Math.max(a.y, b.y) + pad);
+
+      const spanX = Math.max(1000, maxX - minX);
+      const spanY = Math.max(1000, maxY - minY);
+      const maxGridDim = 152;
+
+      let cols;
+      let rows;
+      if (spanX >= spanY) {
+        cols = maxGridDim;
+        rows = Math.max(24, Math.round((spanY / spanX) * maxGridDim));
+      } else {
+        rows = maxGridDim;
+        cols = Math.max(24, Math.round((spanX / spanY) * maxGridDim));
+      }
+
+      const cellW = spanX / (cols - 1);
+      const cellH = spanY / (rows - 1);
+      const total = cols * rows;
+
+      const elevGrid = new Float32Array(total);
+      for (let r = 0; r < rows; r++) {
+        const wy = minY + r * cellH;
+        const rowOff = r * cols;
+        for (let c = 0; c < cols; c++) {
+          elevGrid[rowOff + c] = sampleElevationAtWorld(minX + c * cellW, wy);
+        }
+      }
+
+      const sx = Math.max(0, Math.min(cols - 1, Math.round((a.x - minX) / cellW)));
+      const sy = Math.max(0, Math.min(rows - 1, Math.round((a.y - minY) / cellH)));
+      const gx = Math.max(0, Math.min(cols - 1, Math.round((b.x - minX) / cellW)));
+      const gy = Math.max(0, Math.min(rows - 1, Math.round((b.y - minY) / cellH)));
+      if (sx === gx && sy === gy) {
+        return { points: [a, b], isNaval, portageFallback: false };
+      }
+
+      const bothWater = isWaterCoord(a.x, a.y) && isWaterCoord(b.x, b.y);
+      let pathIndices = null;
+      let portageFallback = false;
+
+      if (isNaval && bothWater) {
+        pathIndices = runGridAStar(elevGrid, cols, rows, sx, sy, gx, gy, cellW, cellH, slopeWeight, true, true);
+        if (!pathIndices) {
+          portageFallback = true;
+          pathIndices = runGridAStar(elevGrid, cols, rows, sx, sy, gx, gy, cellW, cellH, slopeWeight, true, false);
+        }
+      } else {
+        pathIndices = runGridAStar(elevGrid, cols, rows, sx, sy, gx, gy, cellW, cellH, slopeWeight, isNaval, false);
+      }
+
+      if (!pathIndices) {
+        return { points: [a, b], isNaval, portageFallback };
+      }
+
+      const raw = pathIndices.map((idx) => {
+        const cx = idx % cols;
+        const cy = (idx - cx) / cols;
+        return { x: minX + cx * cellW, y: minY + cy * cellH };
+      });
+      raw[0] = { x: a.x, y: a.y };
+      raw[raw.length - 1] = { x: b.x, y: b.y };
+
+      const keepOffLand = isNaval && bothWater && !portageFallback;
+      const simplified = rdpSimplify(raw, Math.max(cellW, cellH) * 1.05, keepOffLand);
+      const smoothed = chaikinSmooth(simplified, 2, keepOffLand);
+      return { points: smoothed, isNaval, portageFallback };
+    }
+
+    function recomputeResolvedRoute() {
+      routeSegments = [];
+      if (routePoints.length < 2) return;
+
+      const routeMode = ui.routeModeSelect.value;
+      const navalPreset = isNavalMedium();
+
+      if (routeMode === "straight") {
+        for (let i = 0; i < routePoints.length - 1; i++) {
+          const a = routePoints[i];
+          const b = routePoints[i + 1];
+          const isNaval = navalPreset || isWaterCoord(a.x, a.y) || isWaterCoord(b.x, b.y);
+          routeSegments.push({ points: [a, b], isNaval, portageFallback: false });
+        }
+      } else if (routeMode === "smooth") {
+        const curved = monotoneHermiteCurve(routePoints, 24);
+        const anyWater = navalPreset || routePoints.some((p) => isWaterCoord(p.x, p.y));
+        routeSegments.push({ points: curved, isNaval: anyWater, portageFallback: false });
+      } else {
+        const slopeWeight = parseFloat(ui.slopeBiasSlider.value) || 10;
+        for (let i = 0; i < routePoints.length - 1; i++) {
+          const a = routePoints[i];
+          const b = routePoints[i + 1];
+          const legNaval = navalPreset || isWaterCoord(a.x, a.y) || isWaterCoord(b.x, b.y);
+          routeSegments.push(findTerrainPathAStar(a, b, slopeWeight, legNaval));
+        }
+      }
+    }
+
+    function computeRouteMetrics() {
+      if (routePoints.length < 2 || routeSegments.length === 0) return null;
+
+      let directMeters = 0;
+      for (let i = 0; i < routePoints.length - 1; i++) {
+        directMeters += Math.hypot(
+          routePoints[i + 1].x - routePoints[i].x,
+          routePoints[i + 1].y - routePoints[i].y
+        );
+      }
+
+      const traceSeafloor = ui.seafloorRouteToggle.checked;
+      let path2DMeters = 0;
+      let surfaceMeters = 0;
+      let totalAscent = 0;
+      let totalDescent = 0;
+      let minRawZ = Infinity;
+      let navalCount = 0;
+      let landCount = 0;
+      let usedPortage = false;
+
+      for (const seg of routeSegments) {
+        if (seg.isNaval) navalCount++;
+        else landCount++;
+        if (seg.portageFallback) usedPortage = true;
+
+        const pts = seg.points;
+        for (let s = 0; s < pts.length - 1; s++) {
+          const a = pts[s];
+          const b = pts[s + 1];
+          const segFlat = Math.hypot(b.x - a.x, b.y - a.y);
+          if (segFlat < 1e-3) continue;
+          path2DMeters += segFlat;
+
+          const samples = Math.max(4, Math.min(256, Math.ceil(segFlat / 1000)));
+          const stepHoriz = segFlat / samples;
+
+          const startRawZ = sampleElevationAtWorld(a.x, a.y);
+          if (startRawZ < minRawZ) minRawZ = startRawZ;
+          let prevZ = traceSeafloor ? startRawZ : Math.max(0, startRawZ);
+
+          for (let i = 1; i <= samples; i++) {
+            const t = i / samples;
+            const sx = a.x + (b.x - a.x) * t;
+            const sy = a.y + (b.y - a.y) * t;
+            const rawZ = sampleElevationAtWorld(sx, sy);
+            if (rawZ < minRawZ) minRawZ = rawZ;
+
+            const currZ = traceSeafloor ? rawZ : Math.max(0, rawZ);
+            const dz = currZ - prevZ;
+            surfaceMeters += Math.hypot(stepHoriz, dz);
+            if (dz > 0) totalAscent += dz;
+            else totalDescent += -dz;
+            prevZ = currZ;
+          }
+        }
+      }
+
+      const maxWaterDepth = minRawZ < -0.5 ? Math.abs(minRawZ) : 0;
+      return {
+        directMeters,
+        path2DMeters,
+        surfaceMeters,
+        totalAscent,
+        totalDescent,
+        maxWaterDepth,
+        navalCount,
+        landCount,
+        usedPortage
+      };
+    }
+
+    function disposeRouteGroup() {
+      const disposedGeos = new Set();
+      while (routeGroup.children.length > 0) {
+        const child = routeGroup.children.pop();
+        if (child.geometry && child.geometry !== waypointGeo && !disposedGeos.has(child.geometry)) {
+          child.geometry.dispose();
+          disposedGeos.add(child.geometry);
+        }
+        if (child.material) child.material.dispose();
+      }
+      waypointMeshes = [];
+    }
+
+    function rebuildRoute3D() {
+      disposeRouteGroup();
+      if (routePoints.length === 0) {
+        requestRender();
+        return;
+      }
+
+      const traceSeafloor = ui.seafloorRouteToggle.checked;
+
+      routePoints.forEach((pt, idx) => {
+        const isWater = isWaterCoord(pt.x, pt.y);
+        const pos3 = worldMetersToThree(pt.x, pt.y, !traceSeafloor);
+        const colorHex = idx === 0 ? 0x4ade80 : (isWater ? 0x38bdf8 : 0xf0b96b);
+        const dotMat = new THREE.MeshBasicMaterial({ color: colorHex });
+        const dot = new THREE.Mesh(waypointGeo, dotMat);
+        dot.position.copy(pos3);
+        dot.renderOrder = 3;
+        routeGroup.add(dot);
+        waypointMeshes.push(dot);
+      });
+
+      for (const seg of routeSegments) {
+        const pts = seg.points;
+        if (pts.length < 2) continue;
+
+        const lineVerts = [];
+        for (let s = 0; s < pts.length - 1; s++) {
+          const a = pts[s];
+          const b = pts[s + 1];
+          const segDist = Math.hypot(b.x - a.x, b.y - a.y);
+          const steps = Math.max(6, Math.min(96, Math.ceil(segDist / 2500)));
+          for (let i = 0; i <= steps; i++) {
+            if (s > 0 && i === 0) continue;
+            const t = i / steps;
+            const sx = a.x + (b.x - a.x) * t;
+            const sy = a.y + (b.y - a.y) * t;
+            lineVerts.push(worldMetersToThree(sx, sy, !traceSeafloor));
+          }
+        }
+
+        const lineColor = seg.isNaval ? 0x38bdf8 : 0xf0b96b;
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(lineVerts);
+
+        const ghostMat = new THREE.LineBasicMaterial({
+          color: lineColor,
+          transparent: true,
+          opacity: 0.24,
+          depthTest: false,
+          depthWrite: false
+        });
+        const ghostLine = new THREE.Line(lineGeo, ghostMat);
+        ghostLine.renderOrder = 1;
+        routeGroup.add(ghostLine);
+
+        const mainMat = new THREE.LineBasicMaterial({
+          color: lineColor,
+          depthTest: true
+        });
+        const mainLine = new THREE.Line(lineGeo, mainMat);
+        mainLine.renderOrder = 2;
+        routeGroup.add(mainLine);
+      }
+
+      requestRender();
+    }
+
+    function formatDistance(meters) {
+      if (meters >= 1000) return `${(meters / 1000).toFixed(2)} km`;
+      return `${Math.round(meters)} m`;
+    }
+
+    function formatDuration(hoursTotal, hoursPerDay) {
+      const days = Math.floor(hoursTotal / hoursPerDay);
+      const remHours = hoursTotal - days * hoursPerDay;
+      const hrs = Math.floor(remHours);
+      const mins = Math.round((remHours - hrs) * 60);
+      if (days > 0) return `${days}d ${hrs}h ${mins}m`;
+      return `${hrs}h ${mins}m`;
+    }
+
+    function syncRouteCardVisibility() {
+      const show = mode === "route" || routePoints.length > 0;
+      ui.routeCard.classList.toggle("hidden", !show);
+    }
+
+    function updateRouteUI() {
+      syncRouteCardVisibility();
+      const m = computeRouteMetrics();
+      if (!m) {
+        ui.routeStats.innerHTML = routePoints.length === 1
+          ? `<p class="route-empty">Origin set. Click a destination on the map to chart the journey.</p>`
+          : `<p class="route-empty">Click two or more points on the map to chart a path. Tapping open water automatically charts a ship route.</p>`;
+        return;
+      }
+
+      const speedKmh = Math.max(0.1, parseFloat(ui.speedInput.value) || 5.0);
+      const hoursPerDay = Math.max(1, parseFloat(ui.hoursPerDayInput.value) || 8);
+      const travelHours = (m.surfaceMeters / 1000) / speedKmh;
+      const routeMode = ui.routeModeSelect.value;
+
+      let modeTag;
+      if (routeMode === "astar") {
+        if (m.navalCount > 0 && m.landCount > 0) modeTag = "Mixed Land & Ship";
+        else if (m.navalCount > 0) modeTag = "Ship Route";
+        else modeTag = "Terrain Path";
+      } else {
+        modeTag = routeMode === "smooth" ? "Smooth Curve" : "Direct Line";
+      }
+
+      if (m.usedPortage) {
+        showToast("No open channel found; minimal land portage used.", 4000);
+      }
+
+      ui.routeStats.innerHTML = `
+        <div class="route-hero">
+          <div class="hero-stat">
+            <span>Est. Journey</span>
+            <strong>${formatDuration(travelHours, hoursPerDay)}</strong>
+          </div>
+          <div class="hero-stat">
+            <span>3D Distance</span>
+            <strong>${formatDistance(m.surfaceMeters)}</strong>
+          </div>
+        </div>
+        <div class="route-substats">
+          <div class="sub-row"><span>Route Type</span><strong>${modeTag}</strong></div>
+          <div class="sub-row"><span>Crow-Flies</span><strong>${formatDistance(m.directMeters)}</strong></div>
+          <div class="sub-row"><span>Climb / Descent</span><strong>+${Math.round(m.totalAscent)} m / -${Math.round(m.totalDescent)} m</strong></div>
+          ${m.maxWaterDepth > 0 ? `<div class="sub-row"><span>Max Water Depth</span><strong>${Math.round(m.maxWaterDepth).toLocaleString()} m</strong></div>` : ""}
+        </div>
+      `;
+    }
+
+    function refreshRoute() {
+      recomputeResolvedRoute();
+      updateRouteUI();
+      rebuildRoute3D();
+    }
+
+    function updateSlopeBiasLabel() {
+      const v = parseInt(ui.slopeBiasSlider.value, 10);
+      const tag = v <= 5 ? "Direct" : (v <= 14 ? "Balanced" : "Valley-Heavy");
+      ui.slopeBiasLabel.textContent = `${tag} (${v})`;
+    }
+
+    // --- Pins (3D Projected Floating Markers) ---
+    function loadPins() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function savePins() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(pins));
+      renderPinList();
+      rebuildPinMarkers();
+      requestRender();
+    }
+
+    function rebuildPinMarkers() {
+      pinOverlay.innerHTML = "";
+      pinDomMap.clear();
+      pins.forEach((pin) => {
+        const el = document.createElement("div");
+        el.className = "map-pin";
+        el.innerHTML = `
+          <div class="map-pin-label"></div>
+          <div class="map-pin-stem"></div>
+          <div class="map-pin-dot"></div>
+        `;
+        el.querySelector(".map-pin-label").textContent = pin.name;
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openPinModal(pin);
+        });
+        pinOverlay.appendChild(el);
+        pinDomMap.set(pin.id, el);
+      });
+    }
+
+    function updatePinScreenPositions() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      pins.forEach((pin) => {
+        const el = pinDomMap.get(pin.id);
+        if (!el) return;
+        worldMetersToThree(pin.x, pin.y, false, _projVec);
+        _projVec.project(camera);
+        if (_projVec.z > 1) {
+          el.style.display = "none";
+          return;
+        }
+        const sx = (_projVec.x * 0.5 + 0.5) * w;
+        const sy = (-_projVec.y * 0.5 + 0.5) * h;
+        el.style.display = "flex";
+        el.style.transform = `translate(-50%, -100%) translate3d(${sx}px, ${sy}px, 0)`;
+      });
+    }
+
+    function focusCameraOnWorld(wx, wy) {
+      camState.bouncing = false;
+      camState.velX = 0;
+      camState.velZ = 0;
+      camState.targetX = (wx / MAP_WIDTH_M) * WORLD_W;
+      camState.targetZ = -(wy / MAP_HEIGHT_M) * WORLD_H;
+      camState.targetAlt = Math.min(camState.targetAlt, (120 * 1000) / METERS_PER_UNIT);
+      clampTargetToSoftBounds();
+      requestRender();
+    }
+
+    function renderPinList() {
+      const q = ui.pinSearchInput.value.trim().toLowerCase();
+      ui.pinList.innerHTML = "";
+
+      const filtered = q
+        ? pins.filter((p) => p.name.toLowerCase().includes(q) || (p.notes || "").toLowerCase().includes(q))
+        : pins;
+
+      if (filtered.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "mono";
+        empty.style.padding = "10px 4px";
+        empty.textContent = pins.length === 0
+          ? "No locations marked yet. Choose Pin in the dock to add one."
+          : "No matching locations.";
+        ui.pinList.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach((pin) => {
+        const li = document.createElement("li");
+        li.className = "pin-item";
+        const elev = sampleElevationAtWorld(pin.x, pin.y);
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "pin-item-title";
+        titleEl.textContent = pin.name;
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "pin-item-meta";
+        metaEl.textContent = `${Math.round(pin.x / 1000).toLocaleString()} km E, ${Math.round(pin.y / 1000).toLocaleString()} km N | ${formatElevationLabel(elev)}`;
+
+        li.appendChild(titleEl);
+        li.appendChild(metaEl);
+
+        li.addEventListener("click", () => {
+          focusCameraOnWorld(pin.x, pin.y);
+          openPinModal(pin);
+        });
+        ui.pinList.appendChild(li);
+      });
+    }
+
+    function openPinModal(pinObj) {
+      activePinDraft = { ...pinObj };
+      const isEdit = Boolean(pinObj.id);
+      ui.modalTitle.textContent = isEdit ? "Edit Location" : "Mark New Location";
+      const elev = sampleElevationAtWorld(pinObj.x, pinObj.y);
+      ui.pinCoordsLabel.textContent =
+        `X: ${Math.round(pinObj.x).toLocaleString()} m | Y: ${Math.round(pinObj.y).toLocaleString()} m | ${formatElevationLabel(elev)}`;
+      ui.pinNameInput.value = pinObj.name || "";
+      ui.pinNotesInput.value = pinObj.notes || "";
+      ui.deletePinBtn.classList.toggle("hidden", !isEdit);
+      ui.pinModal.classList.remove("hidden");
+      ui.pinNameInput.focus();
+    }
+
+    function closePinModal() {
+      ui.pinModal.classList.add("hidden");
+      activePinDraft = null;
+    }
+
+    // --- Runeterra Pan, Elastic Border Resistance & Zoom Input ---
+    let isPanning = false;
+    let panMoved = false;
+    let panLast = { x: 0, y: 0 };
+    let downPos = { x: 0, y: 0, button: -1 };
+    let dragRawX = 0;
+    let dragRawZ = 0;
+    let lastHudTime = 0;
+
+    renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.button !== 2) return;
+      ui.layersPopover.classList.add("hidden");
+      ui.toggleLayersBtn.classList.remove("active");
+
+      isPanning = true;
+      panMoved = false;
+      camState.bouncing = false;
+      camState.velX = 0;
+      camState.velZ = 0;
+
+      downPos = { x: e.clientX, y: e.clientY, button: e.button };
+      panLast = { x: e.clientX, y: e.clientY };
+
+      const b = getBorderBounds(camState.targetAlt, computeTiltForAlt(camState.targetAlt), camState.groundY);
+      dragRawX = inverseRubberBand(camState.x, b.softMinX, b.softMaxX, b.padX);
+      dragRawZ = inverseRubberBand(camState.z, b.softMinZ, b.softMaxZ, b.padZ);
+      camState.targetX = camState.x;
+      camState.targetZ = camState.z;
+
+      container.classList.add("dragging");
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (isPanning) {
+        const dx = e.clientX - panLast.x;
+        const dy = e.clientY - panLast.y;
+        panLast = { x: e.clientX, y: e.clientY };
+
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) {
+          panMoved = true;
+        }
+
+        const viewH = Math.max(1, container.clientHeight);
+        const dist = camState.alt / Math.cos(camState.tiltRad);
+        const visibleHeight = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+        const unitsPerPx = visibleHeight / viewH;
+
+        const b = getBorderBounds(camState.targetAlt, computeTiltForAlt(camState.targetAlt), camState.groundY);
+        dragRawX -= dx * unitsPerPx;
+        dragRawZ -= (dy * unitsPerPx) / Math.cos(camState.tiltRad);
+
+        const maxOverX = b.padX * 3.5;
+        const maxOverZ = b.padZ * 3.5;
+        dragRawX = Math.max(b.softMinX - maxOverX, Math.min(b.softMaxX + maxOverX, dragRawX));
+        dragRawZ = Math.max(b.softMinZ - maxOverZ, Math.min(b.softMaxZ + maxOverZ, dragRawZ));
+
+        camState.targetX = rubberBand(dragRawX, b.softMinX, b.softMaxX, b.padX);
+        camState.targetZ = rubberBand(dragRawZ, b.softMinZ, b.softMaxZ, b.padZ);
+        requestRender();
+        return;
+      }
+
+      const now = performance.now();
+      if (now - lastHudTime < 40) return;
+      lastHudTime = now;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
+
+      const hit = raycastTerrain(e.clientX, e.clientY);
+      if (!hit) return;
+      const { x, y } = threePointToWorldMeters(hit);
+      const elev = sampleElevationAtWorld(x, y);
+      ui.cursorReadout.textContent =
+        `X: ${Math.round(x).toLocaleString()} m | Y: ${Math.round(y).toLocaleString()} m | ${formatElevationLabel(elev)}`;
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!isPanning) return;
+      isPanning = false;
+      container.classList.remove("dragging");
+
+      const b = getBorderBounds(camState.targetAlt, computeTiltForAlt(camState.targetAlt), camState.groundY);
+      const outX = camState.x < b.softMinX - 1e-4 || camState.x > b.softMaxX + 1e-4;
+      const outZ = camState.z < b.softMinZ - 1e-4 || camState.z > b.softMaxZ + 1e-4;
+
+      camState.targetX = Math.max(b.softMinX, Math.min(b.softMaxX, camState.targetX));
+      camState.targetZ = Math.max(b.softMinZ, Math.min(b.softMaxZ, camState.targetZ));
+
+      if (outX || outZ) {
+        camState.bouncing = true;
+        camState.velX = 0;
+        camState.velZ = 0;
+        requestRender();
+      }
+
+      if (panMoved || downPos.button !== 0 || e.button !== 0 || mode === "pan") return;
+
+      const hit = raycastTerrain(e.clientX, e.clientY);
+      if (!hit) return;
+      const worldPt = threePointToWorldMeters(hit);
+
+      if (mode === "pin") {
+        openPinModal({ x: worldPt.x, y: worldPt.y });
+      } else if (mode === "route") {
+        const tappedWater = isWaterCoord(worldPt.x, worldPt.y);
+
+        if (tappedWater) {
+          if (!isNavalMedium()) {
+            savedLandPresetIdx = ui.presetSelect.selectedIndex;
+            savedLandSpeed = ui.speedInput.value;
+            const shipIdx = getShipOptionIndex();
+            ui.presetSelect.selectedIndex = shipIdx;
+            ui.speedInput.value = ui.presetSelect.options[shipIdx].value;
+            autoSwitchedToShip = true;
+          }
+          if (ui.routeModeSelect.value !== "astar") {
+            ui.routeModeSelect.value = "astar";
+            ui.slopeBiasRow.classList.remove("hidden");
+          }
+          showToast("Water selected: Ship Route pathfinding active");
+        } else if (routePoints.length === 0 && autoSwitchedToShip) {
+          ui.presetSelect.selectedIndex = savedLandPresetIdx;
+          ui.speedInput.value = savedLandSpeed;
+          autoSwitchedToShip = false;
+        }
+
+        routePoints.push(worldPt);
+        refreshRoute();
+      }
+    });
+
+    renderer.domElement.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (!heightU16) return;
+
+      camState.bouncing = false;
+      camState.velX = 0;
+      camState.velZ = 0;
+
+      const hit = raycastTerrain(e.clientX, e.clientY);
+      const prevAlt = camState.targetAlt;
+      const zoomFactor = e.deltaY > 0 ? 1.18 : 1 / 1.18;
+      const nextAlt = Math.max(ALT_MIN_UNITS, Math.min(maxSafeAltUnits, prevAlt * zoomFactor));
+
+      if (hit && nextAlt !== prevAlt) {
+        const pull = 1 - nextAlt / prevAlt;
+        camState.targetX += (hit.x - camState.targetX) * pull * 0.65;
+        camState.targetZ += (hit.z - camState.targetZ) * pull * 0.65;
+      }
+
+      camState.targetAlt = nextAlt;
+      clampTargetToSoftBounds();
+      requestRender();
+    }, { passive: false });
+
+    // --- UI Controls ---
+    function setMode(nextMode) {
+      mode = nextMode;
+      ui.modePan.classList.toggle("active", mode === "pan");
+      ui.modePin.classList.toggle("active", mode === "pin");
+      ui.modeRoute.classList.toggle("active", mode === "route");
+      container.classList.toggle("crosshair", mode !== "pan");
+
+      if (mode === "pin") {
+        ui.modeBanner.textContent = "Click anywhere on the map to place a location pin (Esc to exit)";
+        ui.modeBanner.classList.remove("hidden");
+      } else if (mode === "route") {
+        ui.modeBanner.textContent = "Click waypoints to chart a route (Esc to finish)";
+        ui.modeBanner.classList.remove("hidden");
+      } else {
+        ui.modeBanner.classList.add("hidden");
+      }
+
+      syncRouteCardVisibility();
+    }
+
+    function setRelief(scale) {
+      reliefScale = scale;
+      ui.relief1x.classList.toggle("active", scale === 1.0);
+      ui.relief2x.classList.toggle("active", scale === 2.0);
+      applyTerrainDisplacement();
+    }
+
+    ui.modePan.addEventListener("click", () => setMode("pan"));
+    ui.modePin.addEventListener("click", () => setMode(mode === "pin" ? "pan" : "pin"));
+    ui.modeRoute.addEventListener("click", () => setMode(mode === "route" ? "pan" : "route"));
+
+    ui.togglePinsBtn.addEventListener("click", () => {
+      const willOpen = ui.pinsDrawer.classList.contains("hidden");
+      ui.pinsDrawer.classList.toggle("hidden", !willOpen);
+      ui.togglePinsBtn.classList.toggle("active", willOpen);
+      if (willOpen) ui.pinSearchInput.focus();
+    });
+
+    ui.closePinsDrawer.addEventListener("click", () => {
+      ui.pinsDrawer.classList.add("hidden");
+      ui.togglePinsBtn.classList.remove("active");
+    });
+
+    ui.pinSearchInput.addEventListener("input", renderPinList);
+
+    ui.toggleLayersBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = ui.layersPopover.classList.contains("hidden");
+      ui.layersPopover.classList.toggle("hidden", !willOpen);
+      ui.toggleLayersBtn.classList.toggle("active", willOpen);
+    });
+
+    ui.toggleRouteTune.addEventListener("click", () => {
+      const willOpen = ui.routeAdvanced.classList.contains("hidden");
+      ui.routeAdvanced.classList.toggle("hidden", !willOpen);
+      ui.toggleRouteTune.classList.toggle("active", willOpen);
+    });
+
+    ui.closeRouteCard.addEventListener("click", () => {
+      routePoints = [];
+      refreshRoute();
+      setMode("pan");
+    });
+
+    ui.zoomInBtn.addEventListener("click", () => stepZoom(1 / 1.45));
+    ui.zoomOutBtn.addEventListener("click", () => stepZoom(1.45));
+    ui.resetCamBtn.addEventListener("click", resetCamera);
+
+    ui.relief1x.addEventListener("click", () => setRelief(1.0));
+    ui.relief2x.addEventListener("click", () => setRelief(2.0));
+
+    ui.routeModeSelect.addEventListener("change", () => {
+      ui.slopeBiasRow.classList.toggle("hidden", ui.routeModeSelect.value !== "astar");
+      refreshRoute();
+    });
+
+    ui.slopeBiasSlider.addEventListener("input", updateSlopeBiasLabel);
+    ui.slopeBiasSlider.addEventListener("change", refreshRoute);
+
+    ui.heightToggle.addEventListener("change", async () => {
+      if (!terrainMat) return;
+      if (ui.heightToggle.checked) {
+        try {
+          const resp = await fetch(CONFIG.heightMapUrl);
+          if (!resp.ok) throw new Error(`Failed to load ${CONFIG.heightMapUrl}`);
+          const blob = await resp.blob();
+          const bitmap = await createImageBitmap(blob, {
+            resizeWidth: 2048,
+            resizeHeight: 1152,
+            resizeQuality: "pixelated",
+            imageOrientation: "flipY"
+          });
+          heightTex = new THREE.Texture(bitmap);
+          heightTex.flipY = false;
+          heightTex.minFilter = THREE.NearestFilter;
+          heightTex.magFilter = THREE.NearestFilter;
+          heightTex.generateMipmaps = false;
+          heightTex.needsUpdate = true;
+          renderer.initTexture(heightTex);
+          bitmap.close();
+          heightTex.image = null;
+          terrainMat.map = heightTex;
+          terrainMat.needsUpdate = true;
+          requestRender();
+        } catch (err) {
+          console.error(err);
+          ui.heightToggle.checked = false;
+        }
+      } else {
+        terrainMat.map = colorTex;
+        terrainMat.needsUpdate = true;
+        if (heightTex) {
+          heightTex.dispose();
+          heightTex = null;
+        }
+        requestRender();
+      }
+    });
+
+    ui.seafloorRouteToggle.addEventListener("change", () => {
+      updateRouteUI();
+      rebuildRoute3D();
+    });
+
+    ui.presetSelect.addEventListener("change", () => {
+      autoSwitchedToShip = false;
+      ui.speedInput.value = ui.presetSelect.value;
+      if (ui.routeModeSelect.value === "astar") {
+        refreshRoute();
+      } else {
+        updateRouteUI();
+      }
+    });
+    ui.speedInput.addEventListener("input", updateRouteUI);
+    ui.hoursPerDayInput.addEventListener("input", updateRouteUI);
+
+    ui.undoPointBtn.addEventListener("click", () => {
+      routePoints.pop();
+      refreshRoute();
+    });
+
+    ui.clearRouteBtn.addEventListener("click", () => {
+      routePoints = [];
+      refreshRoute();
+    });
+
+    ui.savePinBtn.addEventListener("click", () => {
+      if (!activePinDraft) return;
+      const name = ui.pinNameInput.value.trim() || "Unnamed Location";
+      const notes = ui.pinNotesInput.value.trim();
+
+      if (activePinDraft.id) {
+        pins = pins.map((p) => (p.id === activePinDraft.id ? { ...p, name, notes } : p));
+      } else {
+        pins.push({
+          id: `pin_${Date.now()}`,
+          name,
+          notes,
+          x: activePinDraft.x,
+          y: activePinDraft.y
+        });
+      }
+      savePins();
+      closePinModal();
+      setMode("pan");
+    });
+
+    ui.deletePinBtn.addEventListener("click", () => {
+      if (!activePinDraft || !activePinDraft.id) return;
+      pins = pins.filter((p) => p.id !== activePinDraft.id);
+      savePins();
+      closePinModal();
+    });
+
+    ui.cancelPinBtn.addEventListener("click", closePinModal);
+    ui.pinModal.addEventListener("click", (e) => {
+      if (e.target === ui.pinModal) closePinModal();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!ui.pinModal.classList.contains("hidden")) {
+        closePinModal();
+      } else if (!ui.layersPopover.classList.contains("hidden")) {
+        ui.layersPopover.classList.add("hidden");
+        ui.toggleLayersBtn.classList.remove("active");
+      } else if (mode !== "pan") {
+        setMode("pan");
+      } else if (!ui.pinsDrawer.classList.contains("hidden")) {
+        ui.pinsDrawer.classList.add("hidden");
+        ui.togglePinsBtn.classList.remove("active");
+      }
+    });
+
+    ui.exportPinsBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(pins, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "velmohr_pins.json";
+      a.click();
+    });
+
+    ui.importPinsBtn.addEventListener("click", () => ui.importFileInput.click());
+    ui.importFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            pins = parsed;
+            savePins();
+          }
+        } catch {
+          alert("Invalid JSON pin archive file.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // --- Strip-Based Low-RAM Heightmap Extraction (~4 MB scratch buffer) ---
+    async function extractHeightBuffer(url) {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`Failed to load ${url}`);
+      const blob = await resp.blob();
+      const bitmap = await createImageBitmap(blob);
+
+      const srcW = bitmap.width;
+      const srcH = bitmap.height;
+      const step = Math.max(1, Math.floor(srcW / CONFIG.maxHeightGridWidth));
+      heightW = Math.floor(srcW / step);
+      heightH = Math.floor(srcH / step);
+      heightU16 = new Uint16Array(heightW * heightH);
+
+      const stripH = 256;
+      const stripCanvas = document.createElement("canvas");
+      stripCanvas.width = srcW;
+      stripCanvas.height = stripH;
+      const sCtx = stripCanvas.getContext("2d", { willReadFrequently: true });
+
+      for (let sy = 0; sy < srcH; sy += stripH) {
+        const curH = Math.min(stripH, srcH - sy);
+        sCtx.drawImage(bitmap, 0, sy, srcW, curH, 0, 0, srcW, curH);
+        const rgba = sCtx.getImageData(0, 0, srcW, curH).data;
+
+        const yStart = Math.ceil(sy / step);
+        const yEnd = Math.min(heightH, Math.floor((sy + curH - 1) / step) + 1);
+
+        for (let y = yStart; y < yEnd; y++) {
+          const localY = y * step - sy;
+          const srcRowOff = localY * srcW;
+          let dstIdx = y * heightW;
+          for (let x = 0; x < heightW; x++) {
+            const pIdx = (srcRowOff + x * step) * 4;
+            heightU16[dstIdx++] = rgba[pIdx] * 255 + rgba[pIdx + 1];
+          }
+        }
+      }
+
+      bitmap.close();
+      stripCanvas.width = 0;
+      stripCanvas.height = 0;
+    }
+
+    async function loadCappedColorTexture(url) {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`Failed to load ${url}`);
+      const blob = await resp.blob();
+
+      const maxW = CONFIG.maxColorWidth;
+      const targetH = Math.round(maxW * (CONFIG.mapHeightMm / CONFIG.mapWidthMm));
+
+      const bitmap = await createImageBitmap(blob, {
+        resizeWidth: maxW,
+        resizeHeight: targetH,
+        resizeQuality: "high",
+        imageOrientation: "flipY"
+      });
+
+      const tex = new THREE.Texture(bitmap);
+      tex.flipY = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+      tex.needsUpdate = true;
+      renderer.initTexture(tex);
+      bitmap.close();
+      tex.image = null;
+      return tex;
+    }
+
+    // Explicit cleanup prevents WebGL memory accumulation across VS Code Live Preview reloads
+    function cleanupWebGL() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      disposeRouteGroup();
+      waypointGeo.dispose();
+      if (terrainGeo) {
+        terrainGeo.dispose();
+        terrainGeo = null;
+      }
+      if (terrainMat) {
+        terrainMat.dispose();
+        terrainMat = null;
+      }
+      if (colorTex) {
+        colorTex.dispose();
+        colorTex = null;
+      }
+      if (heightTex) {
+        heightTex.dispose();
+        heightTex = null;
+      }
+      heightU16 = null;
+      renderer.dispose();
+      renderer.forceContextLoss();
+    }
+
+    window.addEventListener("pagehide", cleanupWebGL);
+    window.addEventListener("beforeunload", cleanupWebGL);
+
+    async function init() {
+      resize();
+      updateSlopeBiasLabel();
+      camState.alt = maxSafeAltUnits * 0.96;
+      camState.targetAlt = camState.alt;
+      clampTargetToSoftBounds();
+      camState.x = camState.targetX;
+      camState.z = camState.targetZ;
+
+      try {
+        await extractHeightBuffer(CONFIG.heightMapUrl);
+        colorTex = await loadCappedColorTexture(CONFIG.colorMapUrl);
+
+        terrainGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_H, CONFIG.meshSegX, CONFIG.meshSegY);
+        terrainGeo.rotateX(-Math.PI / 2);
+
+        terrainMat = new THREE.MeshLambertMaterial({
+          map: colorTex,
+          polygonOffset: true,
+          polygonOffsetFactor: 2,
+          polygonOffsetUnits: 2
+        });
+
+        terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+        scene.add(terrainMesh);
+
+        applyTerrainDisplacement();
+        renderPinList();
+        rebuildPinMarkers();
+        ui.cursorReadout.textContent = "Move cursor to inspect terrain";
+        requestRender();
+      } catch (err) {
+        ui.cursorReadout.textContent = `Error: ${err.message}`;
+        console.error(err);
+      }
+    }
+
+    function animate(now) {
+      rafId = null;
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      const dAlt = camState.targetAlt - camState.alt;
+      const altMoving = Math.abs(dAlt) > 1e-4;
+      if (altMoving) {
+        camState.alt += dAlt * (1 - Math.exp(-12 * dt));
+      } else {
+        camState.alt = camState.targetAlt;
+      }
+
+      const groundMoving = updateGroundHeight(dt);
+      const tilt = computeTiltForAlt(camState.alt);
+      const b = getBorderBounds(camState.alt, tilt, camState.groundY);
+
+      if (!isPanning) {
+        camState.targetX = Math.max(b.softMinX, Math.min(b.softMaxX, camState.targetX));
+        camState.targetZ = Math.max(b.softMinZ, Math.min(b.softMaxZ, camState.targetZ));
+      }
+
+      const dx = camState.targetX - camState.x;
+      const dz = camState.targetZ - camState.z;
+      let posMoving = Math.abs(dx) > 1e-4 || Math.abs(dz) > 1e-4;
+
+      if (isPanning) {
+        if (posMoving) {
+          const dragAlpha = 1 - Math.exp(-28 * dt);
+          camState.x += dx * dragAlpha;
+          camState.z += dz * dragAlpha;
+        } else {
+          camState.x = camState.targetX;
+          camState.z = camState.targetZ;
+        }
+      } else if (camState.bouncing) {
+        const k = CONFIG.springStiffness;
+        const damp = Math.max(0, 1 - CONFIG.springDamping * dt);
+        camState.velX = (camState.velX + dx * k * dt) * damp;
+        camState.velZ = (camState.velZ + dz * k * dt) * damp;
+        camState.x += camState.velX * dt;
+        camState.z += camState.velZ * dt;
+
+        if (
+          Math.abs(camState.targetX - camState.x) < 1e-4 &&
+          Math.abs(camState.targetZ - camState.z) < 1e-4 &&
+          Math.hypot(camState.velX, camState.velZ) < 1e-3
+        ) {
+          camState.x = camState.targetX;
+          camState.z = camState.targetZ;
+          camState.velX = 0;
+          camState.velZ = 0;
+          camState.bouncing = false;
+          posMoving = false;
+        } else {
+          posMoving = true;
+        }
+      } else {
+        if (posMoving) {
+          const posAlpha = 1 - Math.exp(-12 * dt);
+          camState.x += dx * posAlpha;
+          camState.z += dz * posAlpha;
+        } else {
+          camState.x = camState.targetX;
+          camState.z = camState.targetZ;
+        }
+      }
+
+      const clampedX = Math.max(b.hardMinX, Math.min(b.hardMaxX, camState.x));
+      const clampedZ = Math.max(b.hardMinZ, Math.min(b.hardMaxZ, camState.z));
+      if (clampedX !== camState.x) {
+        camState.x = clampedX;
+        camState.velX = 0;
+      }
+      if (clampedZ !== camState.z) {
+        camState.z = clampedZ;
+        camState.velZ = 0;
+      }
+
+      if (altMoving || posMoving || groundMoving || needsRender) {
+        needsRender = false;
+        applyCamera();
+        renderer.render(scene, camera);
+        updatePinScreenPositions();
+      }
+
+      // Only schedule another frame if motion is still in progress; 0 ticks/sec when idle
+      if (altMoving || posMoving || groundMoving || camState.bouncing || needsRender) {
+        scheduleFrame();
+      }
+    }
+
+    window.addEventListener("resize", resize);
+    init();
+  </script>
+</body>
+</html>

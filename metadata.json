@@ -1,0 +1,6 @@
+{
+  "name": "Interactive Map of Velmohr",
+  "description": "An immersive, interactive map of the fantasy continent Velmohr. Explore zoomable regions, hover over city details, read deep history timelines and champions, and converse with an AI Lore Bard powered by Gemini 3.5 Flash.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

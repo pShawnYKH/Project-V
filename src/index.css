@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  --color-stone-950: #0a0a0c;
+  --color-stone-900: #050505;
+  --color-stone-800: #111111;
+  --color-stone-700: #1a1a1a;
+  --color-stone-600: #333333;
+  --color-stone-500: #666666;
+  --color-stone-400: #a0a0a0;
+  --color-stone-300: #cccccc;
+  --color-stone-200: #f0e6d2;
+  --color-stone-100: #ffffff;
+  --color-stone-50:  #ffffff;
+
+  --color-amber-950: #1a160e;
+  --color-amber-900: #332b1c;
+  --color-amber-800: #4c402a;
+  --color-amber-700: #665538;
+  --color-amber-600: #998054;
+  --color-amber-500: #c8aa6e;
+  --color-amber-400: #d8be8d;
+  --color-amber-300: #e8d3ac;
+  --color-amber-200: #f1e4c9;
+  --color-amber-100: #f8f1e3;
+  --color-amber-50:  #fdfbfa;
+}
+
+body {
+  background-color: var(--color-stone-950);
+  color: var(--color-stone-200);
+  margin: 0;
+  height: 100%;
+}
+
+/* Elegant Dark Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #5c4d32 rgba(0,0,0,0.1);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0,0,0,0.2);
+}
+::-webkit-scrollbar-thumb {
+  background: #5c4d32;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c8aa6e;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #5c4d32 rgba(0,0,0,0.1);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: rgba(0,0,0,0.1);
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #4c402a;
+  border-radius: 4px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #c8aa6e;
+}
